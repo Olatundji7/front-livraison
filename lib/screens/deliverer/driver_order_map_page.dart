@@ -45,9 +45,8 @@ class _DriverOrderMapPageState extends State<DriverOrderMapPage> {
 
   OrderModel get order => widget.order;
 
-  LatLng? get _pickup => order.pickupLat != null && order.pickupLng != null
-      ? LatLng(order.pickupLat!, order.pickupLng!)
-      : null;
+  bool get _parcelPickedUp => order.statut == 'colis_recupere' || order.statut == 'en_livraison';
+
   LatLng? get _destination => order.destLat != null && order.destLng != null
       ? LatLng(order.destLat!, order.destLng!)
       : null;
@@ -103,7 +102,10 @@ class _DriverOrderMapPageState extends State<DriverOrderMapPage> {
   /// déplacé de plus de 80 m (il a pu quitter le chemin) ou toutes les 60 s.
   Future<void> _refreshRoute(LatLng from) async {
     final dest = _destination;
-    if (dest == null || _fetchingRoute) return;
+    // Avant la récupération, le lieu de retrait est une indication textuelle :
+    // aucun itinéraire GPS n'est calculé vers ce lieu. Le trajet commence
+    // depuis la position réelle du livreur après le statut colis_recupere.
+    if (!_parcelPickedUp || dest == null || _fetchingRoute) return;
     final moved = _routeFrom == null
         ? double.infinity
         : const Distance().as(LengthUnit.Meter, _routeFrom!, from);
@@ -153,7 +155,7 @@ class _DriverOrderMapPageState extends State<DriverOrderMapPage> {
   String? _remaining() {
     final me = _me;
     final dest = _destination;
-    if (me == null || dest == null) return null;
+    if (!_parcelPickedUp || me == null || dest == null) return null;
     final km = _routeKm ?? const Distance().as(LengthUnit.Kilometer, me, dest);
     final dist = km < 1 ? '${(km * 1000).round()} m' : '${km.toStringAsFixed(1)} km';
     if (_routeKm == null || _routeMin == null) return '$dist (à vol d’oiseau)';
@@ -176,14 +178,13 @@ class _DriverOrderMapPageState extends State<DriverOrderMapPage> {
 
   @override
   Widget build(BuildContext context) {
-    final pickup = _pickup;
     final destination = _destination;
     final me = _me;
-    final center = me ?? destination ?? pickup ?? _fallbackCenter;
+    final center = me ?? destination ?? _fallbackCenter;
     final remaining = _remaining();
 
     return Scaffold(
-      appBar: AppBar(title: Text('Commande #${order.id}')),
+      appBar: AppBar(title: const Text('Itinéraire de livraison')),
       body: Column(children: [
         Expanded(
           child: Stack(children: [
@@ -201,7 +202,7 @@ class _DriverOrderMapPageState extends State<DriverOrderMapPage> {
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.ma3h.ma_livraison',
                 ),
-                if (me != null && destination != null)
+                if (_parcelPickedUp && me != null && destination != null)
                   PolylineLayer(polylines: [
                     Polyline(
                       points: _route.length >= 2 ? _route : [me, destination],
@@ -210,8 +211,6 @@ class _DriverOrderMapPageState extends State<DriverOrderMapPage> {
                     ),
                   ]),
                 MarkerLayer(markers: [
-                  if (pickup != null)
-                    Marker(point: pickup, width: 44, height: 44, child: const Icon(Icons.location_pin, size: 40, color: AppColors.primary)),
                   if (destination != null)
                     Marker(point: destination, width: 44, height: 44, child: const Icon(Icons.flag, size: 36, color: Colors.red)),
                   if (me != null)
@@ -261,12 +260,20 @@ class _DriverOrderMapPageState extends State<DriverOrderMapPage> {
                   padding: EdgeInsets.only(bottom: 6),
                   child: Text('Itinéraire routier indisponible (internet ou service) : ligne droite affichée.', style: TextStyle(color: Colors.orange)),
                 ),
+              if (!_parcelPickedUp && order.pickupAdresse != null && order.pickupAdresse!.trim().isNotEmpty)
+                Text('Lieu de récupération indiqué par le client : ${order.pickupAdresse}', style: const TextStyle(fontWeight: FontWeight.bold)),
+              if (!_parcelPickedUp)
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text('Rendez-vous au lieu indiqué par le client. Après avoir récupéré le colis, cliquez sur « Colis récupéré » dans votre espace livreur : le GPS calculera alors l’itinéraire depuis votre position actuelle jusqu’au client.', style: TextStyle(color: Colors.black54)),
+                ),
               if (remaining != null)
                 Text('Reste à parcourir : $remaining', style: const TextStyle(fontWeight: FontWeight.bold)),
               if (order.destAdresse != null && order.destAdresse!.trim().isNotEmpty)
                 Padding(padding: const EdgeInsets.only(top: 6), child: Text('Destination : ${order.destAdresse}')),
               const SizedBox(height: 6),
-              const Text('Le drapeau rouge est la position GPS indiquée par le client.', style: TextStyle(color: Colors.black54)),
+              if (_parcelPickedUp)
+                const Text('L’itinéraire part de votre position GPS actuelle vers la position de livraison du client.', style: TextStyle(color: Colors.black54)),
               if (destination != null) ...[
                 const SizedBox(height: 10),
                 SizedBox(

@@ -149,7 +149,32 @@ class _DriverHomePageState extends State<DriverHomePage> {
       startingLocation = false;
     }
   }
-  Future<void> _action(int id, String action) async { try { await context.read<AuthProvider>().api.request('POST','/driver/orders/$id/$action',authenticated:true); await _load(); } catch(e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Action impossible: $e'))); } }
+  Future<void> _action(int id, String action) async {
+    try {
+      await context.read<AuthProvider>().api.request(
+        'POST',
+        '/driver/orders/$id/$action',
+        authenticated: true,
+      );
+      await _load();
+
+      // Dès que le livreur confirme la récupération, ouvrir l'itinéraire
+      // depuis sa position GPS réelle vers la destination du client.
+      if (action == 'pickup' && mounted && active != null) {
+        final order = OrderModel.fromJson(active!);
+        await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => DriverOrderMapPage(order: order)),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Action impossible: $e')),
+        );
+      }
+    }
+  }
   @override
   Widget build(BuildContext context) {
     final auth=context.watch<AuthProvider>();
@@ -226,7 +251,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
     final id=_toInt(o['id']); final s=(o['status']??'').toString();
     final action = (s=='en_attente' || s=='livreur_reserve')?'accept':s=='livreur_accepte'?'start':s=='en_cours'?'pickup':s=='colis_recupere'?'deliver':null;
     final label = action=='accept'?'Accepter la commande':action=='start'?'Démarrer':action=='pickup'?'Colis récupéré':action=='deliver'?'Livrer':null;
-    return Card(margin:const EdgeInsets.only(bottom:12),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Commande #$id',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:17)),const SizedBox(height:6),if (s == 'en_attente' || s == 'livreur_reserve') Text(s == 'en_attente' ? 'Une nouvelle commande est disponible.' : 'Commande attribuée par MA Livraison.'),
+    return Card(margin:const EdgeInsets.only(bottom:12),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Nouvelle livraison',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:17)),const SizedBox(height:6),if (s == 'en_attente' || s == 'livreur_reserve') Text(s == 'en_attente' ? 'Une nouvelle commande est disponible.' : 'Commande attribuée par MA Livraison.'),
     if (s != 'en_attente' && s != 'livreur_reserve') Text('${o['pickup_address']??'Départ non renseigné'} → ${o['destination_address']??'Destination GPS'}'),const SizedBox(height:10),Text('Statut : $s'),
     if (o['destination_latitude'] != null && o['destination_longitude'] != null) ...[
       const SizedBox(height:10),

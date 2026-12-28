@@ -1,6 +1,7 @@
 class OrderModel {
   final int id;
   final String statut;
+  final String type;
   final double? distanceKm;
   final double? distanceTravelledKm;
   final double? routeDistanceKm;
@@ -30,6 +31,7 @@ class OrderModel {
   const OrderModel({
     required this.id,
     required this.statut,
+    this.type = 'livraison',
     this.distanceKm,
     this.distanceTravelledKm,
     this.routeDistanceKm,
@@ -64,6 +66,7 @@ class OrderModel {
     return OrderModel(
       id: toInt(json['id']) ?? 0,
       statut: (json['status'] ?? json['statut'] ?? 'en_attente').toString(),
+      type: (json['type'] ?? json['service_type'] ?? json['order_type'] ?? 'livraison').toString(),
       distanceKm: toDouble(json['distance_km']),
       distanceTravelledKm: toDouble(json['distance_travelled_km']),
       routeDistanceKm: toDouble(json['route_distance_km'] ?? json['distance_km']),

@@ -86,6 +86,28 @@ class _MapPickerPageState extends State<MapPickerPage> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               child: Column(
                 children: [
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.info_outline, color: AppColors.primary, size: 20),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Votre position n’est pas toujours actualisée automatiquement. Appuyez sur le petit bouton de localisation (icône cible) à droite pour actualiser votre position GPS. Vérifiez ensuite le repère et ajustez-le si nécessaire avant de cliquer sur « Utiliser cette position ».',
+                            style: TextStyle(fontSize: 12.5, height: 1.35),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   Row(
                     children: [
                       Expanded(

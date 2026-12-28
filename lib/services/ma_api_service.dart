@@ -155,12 +155,19 @@ class MaApiService {
     return Map<String, dynamic>.from((data as Map)['pricing'] as Map);
   }
 
-  Future<void> approveAdminOrder(int orderId, int productPrice) async {
+  Future<void> approveAdminOrder(
+    int orderId,
+    int productPrice,
+    int deliveryFee,
+  ) async {
     await api.request(
       'POST',
       '/admin/orders/$orderId/approve',
       authenticated: true,
-      body: {'product_price': productPrice},
+      body: {
+        'product_price': productPrice,
+        'delivery_fee': deliveryFee,
+      },
     );
   }
 

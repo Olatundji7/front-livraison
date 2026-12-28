@@ -150,7 +150,7 @@ class _DriverDashboardPageState extends State<DriverDashboardPage> {
         margin: const EdgeInsets.only(bottom: 9),
         child: ListTile(
           leading: const CircleAvatar(child: Icon(Icons.local_shipping_outlined)),
-          title: Text('Livraison #${order['id'] ?? '—'}'),
+          title: Text('Livraison'),
           subtitle: Text('${order['destination_address'] ?? 'Destination non renseignée'}\nDistance : ${_double(order['distance_travelled_km']).toStringAsFixed(2)} km'),
           isThreeLine: true,
         ),

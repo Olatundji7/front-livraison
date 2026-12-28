@@ -196,7 +196,7 @@ class _ClientOrderDashboardPageState extends State<ClientOrderDashboardPage> {
     final loc = tracking?['driver_location'];
     return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(title: Text('Commande #${o['id']}')),
+        appBar: AppBar(title: const Text('Détails de ma commande')),
         body: RefreshIndicator(
             onRefresh: _load,
             child: ListView(padding: const EdgeInsets.all(20), children: [

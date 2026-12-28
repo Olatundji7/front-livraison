@@ -20,6 +20,7 @@ class ClientOrderFormPage extends StatefulWidget {
 
 class _ClientOrderFormPageState extends State<ClientOrderFormPage> {
   final destination = TextEditingController();
+  final pickupAddress = TextEditingController();
   final note = TextEditingController();
 
   PickedLocation? destinationLocation;
@@ -30,6 +31,7 @@ class _ClientOrderFormPageState extends State<ClientOrderFormPage> {
   @override
   void dispose() {
     destination.dispose();
+    pickupAddress.dispose();
     note.dispose();
     super.dispose();
   }
@@ -61,8 +63,16 @@ class _ClientOrderFormPageState extends State<ClientOrderFormPage> {
       return;
     }
 
+    final pickup = pickupAddress.text.trim();
+    if (isDelivery && pickup.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Indiquez le lieu où le livreur doit récupérer votre colis.')),
+      );
+      return;
+    }
+
     final instruction = note.text.trim();
-    if (instruction.isEmpty) {
+    if (!isDelivery && instruction.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('L’instruction est obligatoire. Indiquez ce que vous souhaitez commander et toute précision utile.')),
       );
@@ -78,6 +88,7 @@ class _ClientOrderFormPageState extends State<ClientOrderFormPage> {
         authenticated: true,
         body: {
           'type': widget.type,
+          if (isDelivery) 'pickup_address': pickup,
           'destination_address': destination.text.trim().isEmpty
               ? destinationLocation!.label
               : destination.text.trim(),
@@ -203,15 +214,17 @@ class _ClientOrderFormPageState extends State<ClientOrderFormPage> {
         children: [
           Card(
             color: AppColors.primaryLight,
-            child: const Padding(
-              padding: EdgeInsets.all(16),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline),
-                  SizedBox(width: 10),
+                  const Icon(Icons.info_outline),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Indiquez simplement où vous souhaitez être livré et décrivez votre demande. Le livreur est choisi automatiquement selon les disponibilités.',
+                      isDelivery
+                          ? 'Vous avez déjà acheté ou commandé un colis ? Indiquez où le récupérer et MA Livraison vous le livre. Vous payez uniquement les frais de livraison.'
+                          : 'Décrivez vos achats et indiquez où vous souhaitez être livré. Le prix des articles sera confirmé par MA Livraison.',
                     ),
                   ),
                 ],
@@ -219,6 +232,20 @@ class _ClientOrderFormPageState extends State<ClientOrderFormPage> {
             ),
           ),
           const SizedBox(height: 12),
+          if (isDelivery) ...[
+            TextField(
+              controller: pickupAddress,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Lieu de récupération du colis *',
+                hintText: 'Ex. : Agence DHL Parakou, boutique Jumia, marché Arzèkè…',
+                helperText: 'Saisissez simplement le nom ou l’adresse du lieu. Aucune carte n’est nécessaire pour le retrait.',
+                prefixIcon: Icon(Icons.store_mall_directory_outlined),
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           _destinationCard(),
           const SizedBox(height: 12),
           TextField(
@@ -227,10 +254,14 @@ class _ClientOrderFormPageState extends State<ClientOrderFormPage> {
             maxLines: 7,
             maxLength: 1000,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Instruction *',
-              hintText: 'Ex: description de votre commande.',
-              helperText: 'Décrivez ce que vous souhaitez commander et toute précision utile pour le livreur.',
+            decoration: InputDecoration(
+              labelText: isDelivery ? 'Instructions pour le retrait (facultatif)' : 'Instruction *',
+              hintText: isDelivery
+                  ? 'Ex. : nom du destinataire, référence du colis, personne à contacter…'
+                  : 'Ex. : description de votre commande.',
+              helperText: isDelivery
+                  ? 'Ajoutez toute précision qui aidera le livreur à retrouver votre colis.'
+                  : 'Décrivez ce que vous souhaitez commander et toute précision utile pour le livreur.',
               prefixIcon: Padding(
                 padding: EdgeInsets.only(bottom: 48),
                 child: Icon(Icons.notes_outlined),

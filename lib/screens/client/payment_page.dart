@@ -123,7 +123,7 @@ class _PaymentPageState extends State<PaymentPage> {
                 children: [
                   const Text('Récapitulatif du paiement', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 16),
-                  Text('Commande #${widget.orderId}'),
+                  Text('Paiement de la commande'),
                   const SizedBox(height: 6),
                   if (widget.deliveryFee != null && widget.productPrice != null) ...[
                     Row(children: [

@@ -70,6 +70,35 @@
           ]
         }
       }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1084690560866:android:1efc331351f64d3950de3b",
+        "android_client_info": {
+          "package_name": "com.malivraison.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1084690560866-bibstirecrffpeosc7r104q7936por91.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD1ploSOgmoec2BIpHqYia1cPbC3PV7LXU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1084690560866-bibstirecrffpeosc7r104q7936por91.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
     }
   ],
   "configuration_version": "1"

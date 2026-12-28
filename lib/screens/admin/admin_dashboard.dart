@@ -203,7 +203,7 @@ class _AdminDashboardState extends State<AdminDashboard>
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Détails de la commande'),
+        title: Text('Commande'),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(
@@ -213,8 +213,9 @@ class _AdminDashboardState extends State<AdminDashboard>
                 _OrderInfoBlock(order: order),
                 const SizedBox(height: 12),
                 if ((order.total ?? 0) > 0) ...[
+                  if (order.type == 'course_personnelle')
+                    Text('Prix de la commande : ${order.productPrice ?? 0} FCFA'),
                   Text('Frais de livraison : ${order.deliveryFee ?? 0} FCFA'),
-                  Text('Prix de la commande : ${order.productPrice ?? 0} FCFA'),
                   Text('Total à payer : ${order.total} FCFA',
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                 ] else
@@ -249,24 +250,28 @@ class _AdminDashboardState extends State<AdminDashboard>
     // Capture le service avant d'ouvrir la boîte de dialogue.
     final service = _serviceForContext(context);
 
-    final approval = await showDialog<Map<String, int>>(
+    final amounts = await showDialog<Map<String, int>>(
       context: context,
       barrierDismissible: false,
       builder: (_) => _ApproveOrderDialog(order: order, service: service),
     );
 
-    if (!mounted || approval == null) return;
+    if (!mounted || amounts == null) return;
 
-    final productPrice = approval['product_price']!;
-    final deliveryFee = approval['delivery_fee']!;
+    final productPrice = amounts['product_price'] ?? 0;
+    final deliveryFee = amounts['delivery_fee']!;
 
     try {
-      await service.approveAdminOrder(order.id, productPrice, deliveryFee);
+      await service.approveAdminOrder(
+        order.id,
+        productPrice,
+        deliveryFee,
+      );
 
       if (!mounted) return;
-      _toast(
-        'Commande validée : produit $productPrice FCFA + livraison $deliveryFee FCFA.',
-      );
+      _toast(order.type == 'course_personnelle'
+          ? 'Course validée : commande $productPrice FCFA + livraison $deliveryFee FCFA.'
+          : 'Livraison validée : frais de livraison $deliveryFee FCFA.');
 
       await _loadAll();
     } catch (e) {
@@ -731,12 +736,15 @@ class _AdminDashboardState extends State<AdminDashboard>
                     color: AppColors.primary,
                   ),
                 ),
-                title: Text(order.clientName == null ? 'Commande' : 'Commande · ${order.clientName}'),
+                title: Text('Commande'
+                    '${order.clientName == null ? '' : ' · ${order.clientName}'}'),
                 onTap: () => _showOrderDetails(order),
                 subtitle: Text(
+                  '${order.type == 'course_personnelle' ? 'Course personnelle' : 'Se faire livrer'} · '
                   '${order.paymentStatus == 'paye' ? 'Payée' : ((order.total ?? 0) > 0 ? 'En attente de paiement' : 'Prix à fixer')}'
-                  '${(order.total ?? 0) > 0 ? '\nLivraison : ${order.deliveryFee ?? 0} FCFA · Prix : ${order.productPrice ?? 0} FCFA · Total : ${order.total} FCFA' : ''}'
+                  '${(order.total ?? 0) > 0 ? (order.type == 'course_personnelle' ? '\nCommande : ${order.productPrice ?? 0} FCFA · Livraison : ${order.deliveryFee ?? 0} FCFA' : '\nFrais de livraison : ${order.deliveryFee ?? 0} FCFA') + ' · Total : ${order.total} FCFA' : ''}'
                   '${(order.note ?? '').trim().isEmpty ? '' : '\nInstruction : ${order.note!.trim()}'}'
+                  '${(order.pickupAdresse ?? '').trim().isEmpty ? '' : '\nLieu de récupération : ${order.pickupAdresse!.trim()}'}'
                   '${order.destAdresse == null ? '' : '\nPosition de livraison : ${order.destAdresse}'}',
                   maxLines: 5,
                   overflow: TextOverflow.ellipsis,
@@ -1651,7 +1659,7 @@ class _AdminMapTabState extends State<_AdminMapTab> {
                     final info = _routeInfo[_toInt(d['id'])];
                     final course = order == null
                         ? null
-                        : 'Course #${order.id}'
+                        : 'Course'
                             '${info?.km != null ? ' · ${info!.km!.toStringAsFixed(1)} km' : ''}'
                             '${info?.min != null ? ' · ~${info!.min!.ceil()} min' : ''}';
                     return InkWell(
@@ -1728,10 +1736,37 @@ class _OrderInfoBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final note = (order.note ?? '').trim();
+    final pickupAddress = (order.pickupAdresse ?? '').trim();
     final hasClient = order.clientName != null || order.clientPhone != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(
+            order.type == 'course_personnelle' ? 'Type : Course personnelle' : 'Type : Se faire livrer',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+        if (pickupAddress.isNotEmpty)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.blue.shade50,
+              border: Border.all(color: Colors.blue.shade200),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Lieu de récupération du colis', style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                SelectableText(pickupAddress),
+              ],
+            ),
+          ),
         if (hasClient)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -1802,6 +1837,8 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
   String? _pricingError;
   bool _loadingPricing = true;
 
+  bool get _isPersonalCourse => widget.order.type == 'course_personnelle';
+
   @override
   void initState() {
     super.initState();
@@ -1810,16 +1847,22 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
       text: price != null && price > 0 ? '$price' : '',
     );
     _deliveryFeeController = TextEditingController();
-    _priceController.addListener(() => setState(() {}));
-    _deliveryFeeController.addListener(() => setState(() {}));
+    _priceController.addListener(_refreshPreview);
+    _deliveryFeeController.addListener(_refreshPreview);
     _loadPricing();
   }
 
   @override
   void dispose() {
+    _priceController.removeListener(_refreshPreview);
+    _deliveryFeeController.removeListener(_refreshPreview);
     _priceController.dispose();
     _deliveryFeeController.dispose();
     super.dispose();
+  }
+
+  void _refreshPreview() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadPricing() async {
@@ -1830,9 +1873,12 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
     try {
       final data = await widget.service.adminOrderPricing(widget.order.id);
       if (!mounted) return;
+      final calculatedFee = (data['delivery_fee'] as num?)?.toInt() ?? 0;
       setState(() {
         _pricing = data;
-        _deliveryFeeController.text = (data['delivery_fee'] ?? 0).toString();
+        if (_deliveryFeeController.text.trim().isEmpty) {
+          _deliveryFeeController.text = '$calculatedFee';
+        }
       });
     } catch (e) {
       if (!mounted) return;
@@ -1846,15 +1892,16 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
   }
 
   int _num(String key) => (_pricing?[key] as num?)?.toInt() ?? 0;
-  int get _fee => int.tryParse(_deliveryFeeController.text.trim()) ?? 0;
   int? get _price => int.tryParse(_priceController.text.trim());
+  int? get _deliveryFee =>
+      int.tryParse(_deliveryFeeController.text.trim());
 
   void _submit() {
     if (_pricing == null) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     Navigator.of(context).pop<Map<String, int>>({
-      'product_price': int.parse(_priceController.text.trim()),
-      'delivery_fee': int.parse(_deliveryFeeController.text.trim()),
+      'product_price': _isPersonalCourse ? _price! : 0,
+      'delivery_fee': _deliveryFee!,
     });
   }
 
@@ -1877,29 +1924,23 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
               const Icon(Icons.delivery_dining, size: 20),
               const SizedBox(width: 8),
               const Expanded(
-                child: Text('Frais de livraison', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(
+                  'Frais de livraison calculés',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ),
               if (_loadingPricing)
-                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
               else if (_pricing != null)
-                SizedBox(
-                  width: 145,
-                  child: TextFormField(
-                    controller: _deliveryFeeController,
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.end,
-                    decoration: const InputDecoration(
-                      labelText: 'Frais (FCFA)',
-                      isDense: true,
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (value) {
-                      final amount = int.tryParse((value ?? '').trim());
-                      if (amount == null || amount < 0) {
-                        return 'Montant invalide';
-                      }
-                      return null;
-                    },
+                Text(
+                  '${_num('delivery_fee')} FCFA',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
             ],
@@ -1908,7 +1949,8 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'Calculés automatiquement · distance routière ${km is num ? km.toStringAsFixed(1) : '-'} km'
+                'Calcul automatique · distance routière '
+                '${km is num ? km.toStringAsFixed(1) : '-'} km'
                 ' · tarif ${_num('gross_delivery_fee')} FCFA'
                 '${discount > 0 ? ' · réduction −$discount FCFA' : ''}',
                 style: const TextStyle(fontSize: 12, color: Colors.black54),
@@ -1916,7 +1958,10 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
             ),
           if (_pricingError != null) ...[
             const SizedBox(height: 4),
-            Text(_pricingError!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+            Text(
+              _pricingError!,
+              style: const TextStyle(color: Colors.red, fontSize: 12),
+            ),
             TextButton.icon(
               onPressed: _loadingPricing ? null : _loadPricing,
               icon: const Icon(Icons.refresh, size: 18),
@@ -1930,7 +1975,8 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final price = _price ?? 0;
+    final price = _isPersonalCourse ? (_price ?? 0) : 0;
+    final fee = _deliveryFee ?? 0;
     return AlertDialog(
       title: const Text('Valider la commande'),
       content: Form(
@@ -1945,25 +1991,59 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
                 _OrderInfoBlock(order: widget.order),
                 const SizedBox(height: 16),
                 _feeBox(),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 TextFormField(
-                  controller: _priceController,
-                  autofocus: true,
+                  controller: _deliveryFeeController,
                   keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: const InputDecoration(
-                    labelText: 'Prix de la commande (FCFA)',
-                    prefixIcon: Icon(Icons.payments_outlined),
+                    labelText: 'Frais de livraison modifiables (FCFA)',
+                    helperText:
+                        'Le montant calculé est prérempli. Vous pouvez le corriger.',
+                    prefixIcon: Icon(Icons.delivery_dining),
                     border: OutlineInputBorder(),
                   ),
                   validator: (value) {
                     final amount = int.tryParse((value ?? '').trim());
-                    if (amount == null || amount < 1) {
-                      return 'Entrez un prix valide supérieur à 0.';
+                    if (amount == null || amount < 0) {
+                      return 'Entrez des frais valides (0 ou plus).';
                     }
                     return null;
                   },
-                  onFieldSubmitted: (_) => _submit(),
                 ),
+                const SizedBox(height: 12),
+                if (_isPersonalCourse) ...[
+                  TextFormField(
+                    controller: _priceController,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: const InputDecoration(
+                      labelText: 'Prix de la commande (FCFA)',
+                      helperText: 'Montant des articles ou achats demandés par le client.',
+                      prefixIcon: Icon(Icons.shopping_bag_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) {
+                      final amount = int.tryParse((value ?? '').trim());
+                      if (amount == null || amount < 1) {
+                        return 'Entrez un prix de commande valide supérieur à 0.';
+                      }
+                      return null;
+                    },
+                  ),
+                ] else ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.shade50,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Text(
+                      'Récupération de colis : aucun prix de produit ou de commande à saisir. Le client paie uniquement les frais de livraison.',
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 Container(
                   width: double.infinity,
@@ -1976,19 +2056,33 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Total à payer par le client',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      const Text(
+                        'Total récapitulatif',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
                       const SizedBox(height: 2),
-                      Text('${price + _fee} FCFA',
-                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                      Text('Prix de la commande $price FCFA + frais de livraison $_fee FCFA',
-                          style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                      Text(
+                        '${price + fee} FCFA',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        _isPersonalCourse
+                            ? 'Commande $price FCFA + livraison $fee FCFA'
+                            : 'Livraison uniquement : $fee FCFA',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.black54,
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'Le client verra séparément les frais de livraison, puis le prix de la commande, et paiera le total.',
+                  'Le montant des frais saisi ici sera envoyé à l’API lors de la validation.',
                   style: TextStyle(fontSize: 12, color: Colors.black54),
                 ),
               ],
@@ -1998,11 +2092,11 @@ class _ApproveOrderDialogState extends State<_ApproveOrderDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop<int>(),
+          onPressed: () => Navigator.of(context).pop<Map<String, int>>(),
           child: const Text('Annuler'),
         ),
         FilledButton.icon(
-          onPressed: _pricing == null ? null : _submit,
+          onPressed: _pricing == null || _loadingPricing ? null : _submit,
           icon: const Icon(Icons.check_circle_outline),
           label: const Text('Valider la commande'),
         ),

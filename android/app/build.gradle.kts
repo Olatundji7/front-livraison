@@ -37,7 +37,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.ma3hsarl.malivraison"
+        applicationId = "com.malivraison.app"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

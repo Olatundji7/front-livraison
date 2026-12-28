@@ -110,7 +110,7 @@ class _TrackingPageState extends State<TrackingPage> {
     final status = (_tracking?['status'] ?? '-').toString();
 
     return Scaffold(
-      appBar: AppBar(title: Text('Commande #${widget.orderId}')),
+      appBar: AppBar(title: const Text('Suivi de ma livraison')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Column(

@@ -403,7 +403,7 @@ class _OrdersTabState extends State<_OrdersTab> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Commande #${o.id}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                Text('Commande', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Text(_label(o.statut), style: TextStyle(color: _color(o.statut), fontWeight: FontWeight.w700)),
                 if (_date(o.createdAt).isNotEmpty) Text(_date(o.createdAt), style: const TextStyle(color: Colors.black54)),
@@ -494,10 +494,20 @@ class _OrdersTabState extends State<_OrdersTab> {
         children: [
           const Text('Que souhaitez-vous faire ?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
-          _action(context, Icons.local_shipping, 'Se faire livrer', 'Déposer une demande de livraison.',
-              const ClientOrderFormPage(type: 'livraison')),
-          _action(context, Icons.directions_car, 'Course personnelle', 'Déposer une demande de course personnelle.',
-              const ClientOrderFormPage(type: 'course_personnelle')),
+          _serviceAction(
+            context,
+            title: 'Récupération d’une commande ou d’un colis déjà acheté',
+            description: 'Indiquez le lieu de retrait : MA Livraison récupère votre colis et vous le livre. Vous payez uniquement les frais de livraison.',
+            image: 'assets/images/ma_livraison_recuperation_colis.png',
+            page: const ClientOrderFormPage(type: 'livraison'),
+          ),
+          _serviceAction(
+            context,
+            title: 'Course personnelle',
+            description: 'Confiez-nous vos achats : médicaments, fournitures, articles, marché et autres courses.',
+            image: 'assets/images/ma_livraison_course_personnelle.png',
+            page: const ClientOrderFormPage(type: 'course_personnelle'),
+          ),
           _action(context, Icons.receipt_long, 'Ma commande active', 'Suivre le statut de votre commande.',
               const ClientOrderDashboardPage()),
           _action(context, Icons.storefront, 'Produits disponibles', 'Consulter le catalogue.',
@@ -509,6 +519,75 @@ class _OrdersTabState extends State<_OrdersTab> {
           const SizedBox(height: 10),
           ...history,
         ],
+      ),
+    );
+  }
+
+  Widget _serviceAction(
+    BuildContext context, {
+    required String title,
+    required String description,
+    required String image,
+    required Widget page,
+  }) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // Sur mobile, on conserve le cadrage actuel qui fonctionne bien.
+          // Sur le Web / grand écran, l'image est centrée, limitée en largeur
+          // et affichée sans recadrage excessif.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = MediaQuery.sizeOf(context).width >= 800;
+              final imageWidget = Image.asset(
+                image,
+                width: double.infinity,
+                height: isWide ? null : 150,
+                fit: isWide ? BoxFit.contain : BoxFit.cover,
+                alignment: Alignment.center,
+                errorBuilder: (_, __, ___) => Container(
+                  color: AppColors.primaryLight,
+                  height: isWide ? 260 : 150,
+                  alignment: Alignment.center,
+                  child: const Icon(Icons.local_shipping_outlined, size: 58, color: AppColors.primary),
+                ),
+              );
+
+              if (!isWide) return SizedBox(height: 150, child: imageWidget);
+
+              return Container(
+                width: double.infinity,
+                color: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 900),
+                    child: AspectRatio(
+                      // Les deux illustrations sont des bannières horizontales.
+                      aspectRatio: 2.1,
+                      child: imageWidget,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 13, 16, 15),
+            child: Row(children: [
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 5),
+                Text(description),
+              ])),
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward_ios, color: AppColors.primary, size: 18),
+            ]),
+          ),
+        ]),
       ),
     );
   }
@@ -539,7 +618,7 @@ class _OrdersTabState extends State<_OrdersTab> {
           backgroundColor: _color(o.statut).withValues(alpha: .12),
           child: Icon(Icons.receipt_long, color: _color(o.statut)),
         ),
-        title: Text('Commande #${o.id}', style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text('Commande', style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(
           '${_label(o.statut)}'
           '${_date(o.createdAt).isEmpty ? '' : ' · ${_date(o.createdAt)}'}\n'

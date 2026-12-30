@@ -428,10 +428,10 @@ packages:
     dependency: transitive
     description:
       name: google_sign_in_android
-      sha256: "312e74b3e839896ff30ed98310da4cc24dbfa19ad060b1612f7718d5afa66480"
+      sha256: a67815e872aaaccfca83fea047c3c930d9ba0ba4aade9aaf8dfd41960a63673d
       url: "https://pub.dev"
     source: hosted
-    version: "7.2.18"
+    version: "7.2.20"
   google_sign_in_ios:
     dependency: transitive
     description:

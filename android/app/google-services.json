@@ -80,6 +80,38 @@
       },
       "oauth_client": [
         {
+          "client_id": "1084690560866-128croegrjnn7jtrenpcckreq7btitcl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.malivraison.app",
+            "certificate_hash": "4d266c48b73cc8d2d063ce4d27b7c056a7fe47dd"
+          }
+        },
+        {
+          "client_id": "1084690560866-78v8dsnrvvictg7j07ae8kjlibi9624h.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.malivraison.app",
+            "certificate_hash": "413e838cd832d79055d20413c522e40fba449225"
+          }
+        },
+        {
+          "client_id": "1084690560866-h3l3hikloaat8k3mn0l24509hr0902ms.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.malivraison.app",
+            "certificate_hash": "49dca8a478ac1598a42112f486ac5e7d7a4627e8"
+          }
+        },
+        {
+          "client_id": "1084690560866-l2k04hc38ron9kenvruc3u7m9t2hbh83.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.malivraison.app",
+            "certificate_hash": "9000ea9686a35a02921b23f742a8dea280e1abb6"
+          }
+        },
+        {
           "client_id": "1084690560866-bibstirecrffpeosc7r104q7936por91.apps.googleusercontent.com",
           "client_type": 3
         }

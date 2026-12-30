@@ -121,7 +121,13 @@ class AuthProvider extends ChangeNotifier {
       }
       _pendingGoogleIdToken = idToken;
       return await _completeGoogleLogin();
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('========== ERREUR GOOGLE SIGN-IN ==========');
+      debugPrint('Type : ${e.runtimeType}');
+      debugPrint('Erreur : $e');
+      debugPrint('StackTrace : $stackTrace');
+      debugPrint('============================================');
+
       error = _googleMessage(e);
       return false;
     } finally {
@@ -283,24 +289,46 @@ class AuthProvider extends ChangeNotifier {
   /// Enregistre le jeton de cet appareil auprès de l’API Laravel.
   /// Appelée après connexion et restauration de session.
   Future<void> syncPushToken({String? token}) async {
-    if (!isAuthenticated) return;
-    final fcmToken = token ?? PushNotificationService.instance.currentToken;
-    if (fcmToken == null || fcmToken.isEmpty) return;
+  debugPrint('========== ENREGISTREMENT FCM ==========');
+  debugPrint('Utilisateur authentifié : $isAuthenticated');
 
-    final platform = kIsWeb
-        ? 'web'
-        : (defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android');
-    try {
-      await api.request(
-        'POST',
-        '/fcm-tokens',
-        authenticated: true,
-        body: {'token': fcmToken, 'platform': platform},
-      );
-    } catch (e) {
-      debugPrint('Enregistrement du jeton FCM impossible : $e');
-    }
+  if (!isAuthenticated) {
+    debugPrint('ECHEC : utilisateur non authentifié.');
+    return;
   }
+
+  final fcmToken = token ?? PushNotificationService.instance.currentToken;
+
+  debugPrint('Jeton disponible : ${fcmToken != null && fcmToken.isNotEmpty}');
+
+  if (fcmToken == null || fcmToken.isEmpty) {
+    debugPrint('ECHEC : aucun jeton FCM.');
+    return;
+  }
+
+  final platform = kIsWeb
+      ? 'web'
+      : (defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android');
+
+  try {
+    final response = await api.request(
+      'POST',
+      '/fcm-tokens',
+      authenticated: true,
+      body: {
+        'token': fcmToken,
+        'platform': platform,
+      },
+    );
+
+    debugPrint('Réponse API FCM : $response');
+  } catch (e, stackTrace) {
+    debugPrint('ERREUR ENREGISTREMENT FCM : $e');
+    debugPrint('$stackTrace');
+  }
+
+  debugPrint('========================================');
+}
 
   Future<void> logout() async {
     try {

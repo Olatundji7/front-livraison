@@ -57,7 +57,11 @@ class PushNotificationService {
         _currentToken = token;
       });
 
-      debugPrint('Jeton FCM disponible : ${_currentToken != null}');
+      debugPrint('========== DIAGNOSTIC FCM ==========');
+      debugPrint('Plateforme : ${kIsWeb ? "WEB" : "MOBILE"}');
+      debugPrint('Autorisation : ${settings.authorizationStatus}');
+      debugPrint('Jeton FCM récupéré : ${_currentToken != null}');
+      debugPrint('====================================');
       return _currentToken;
     } catch (e, stackTrace) {
       debugPrint('Erreur initialisation notifications : $e');
